@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Лабораторна робота №7 — Генератор відмазок (AJAX)</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: #121212;
+            color: #e4e4e7;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        .card {
+            background-color: #1e1e24;
+            padding: 30px;
+            border-radius: 12px;
+            max-width: 540px;
+            width: 100%;
+            text-align: center;
+            border: 1px solid #2e2e38;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5);
+        }
+        h2 { color: #38bdf8; margin-top: 0; }
+        .subtitle {
+            color: #a1a1aa;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+        #output-box {
+            background-color: #27272a;
+            padding: 22px;
+            border-radius: 8px;
+            min-height: 75px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            line-height: 1.5;
+            margin-bottom: 22px;
+            border-left: 4px solid #10b981;
+        }
+        button {
+            padding: 12px 24px;
+            background-color: #38bdf8;
+            color: #09090b;
+            font-weight: bold;
+            font-size: 15px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        button:hover { background-color: #7dd3fc; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>Генератор технічних відмазок (AJAX)</h2>
+    <div class="subtitle">Фонове завантаження даних із файлу excuses.txt через XMLHttpRequest</div>
+
+    <div id="output-box">Натисніть кнопку, щоб згенерувати виправдання для захисту...</div>
+
+    <button id="generateBtn">Згенерувати відмазку</button>
+</div>
+
+<script>
+    const outputBox = document.getElementById('output-box');
+    const generateBtn = document.getElementById('generateBtn');
+    let lastIndex = -1;
+
+    function loadRandomExcuse() {
+        const xhr = new XMLHttpRequest();
+
+        xhr.onreadystatechange = function () {
+            if (xhr.readyState === 4 && xhr.status === 200) {
+                const lines = xhr.responseText
+                    .split('\n')
+                    .map(line => line.trim())
+                    .filter(line => line.length > 0);
+
+                if (lines.length > 0) {
+                    let randomIndex;
+                    // Уникаємо повторення тієї самої фрази двічі поспіль
+                    do {
+                        randomIndex = Math.floor(Math.random() * lines.length);
+                    } while (lines.length > 1 && randomIndex === lastIndex);
+
+                    lastIndex = randomIndex;
+                    outputBox.textContent = `«${lines[randomIndex]}»`;
+                } else {
+                    outputBox.textContent = 'Файл excuses.txt порожній.';
+                }
+            }
+        };
+
+        // Параметр ?t= вимикає кешування текстового файлу браузером
+        xhr.open('GET', 'excuses.txt?t=' + Date.now(), true);
+        xhr.send();
+    }
+
+    generateBtn.addEventListener('click', loadRandomExcuse);
+</script>
+
+</body>
+</html>

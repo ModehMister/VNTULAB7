@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Бонусне завдання — Динамічна таблиця (jQuery AJAX)</title>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: #121212;
+            color: #e4e4e7;
+            padding: 30px;
+            margin: 0;
+        }
+        .wrapper {
+            max-width: 850px;
+            margin: 0 auto;
+        }
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        h2 { color: #38bdf8; margin: 0; }
+        button#btnRefresh {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            background-color: #38bdf8;
+            color: #09090b;
+            transition: background 0.2s;
+        }
+        button#btnRefresh:hover { background-color: #7dd3fc; }
+        #status {
+            margin-bottom: 14px;
+            color: #a1a1aa;
+            font-size: 14px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: #1e1e24;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        th, td {
+            padding: 13px 16px;
+            border-bottom: 1px solid #2e2e38;
+            text-align: left;
+        }
+        th {
+            background-color: #27272a;
+            color: #38bdf8;
+            user-select: none;
+        }
+        /* Інтерактивні заголовки для сортування */
+        th.sortable {
+            cursor: pointer;
+            transition: background-color 0.2s, color 0.2s;
+            position: relative;
+        }
+        th.sortable:hover {
+            background-color: #32323a;
+            color: #7dd3fc;
+        }
+        .sort-icon {
+            display: inline-block;
+            margin-left: 8px;
+            font-size: 13px;
+            color: #71717a;
+            transition: color 0.2s, opacity 0.2s;
+            opacity: 0.4;
+        }
+        th.sortable:hover .sort-icon {
+            opacity: 1;
+            color: #a1a1aa;
+        }
+        th.sortable.active .sort-icon {
+            opacity: 1;
+            color: #10b981;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="wrapper">
+    <div class="top-bar">
+        <h2>Динамічна таблиця персонажів (jQuery AJAX)</h2>
+        <button id="btnRefresh">Оновити дані з сервера</button>
+    </div>
+
+    <div id="status">Натисніть «Оновити дані з сервера» або клікніть на заголовок стовпця для сортування.</div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th class="sortable" data-field="name" title="Натисніть для сортування за іменем">
+                    Ім'я (name) <span class="sort-icon" id="icon-name">↕</span>
+                </th>
+                <th class="sortable" data-field="affiliation" title="Натисніть для сортування за фракцією">
+                    Фракція (affiliation) <span class="sort-icon" id="icon-affiliation">↕</span>
+                </th>
+                <th>Додаткова інформація</th>
+            </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+    </table>
+</div>
+
+<script>
+    let itemsData = [];
+    let currentSort = { field: null, asc: true };
+
+    // Відмальовування рядків таблиці
+    function renderTable(list) {
+        const $tbody = $('#tableBody');
+        $tbody.empty();
+
+        if (!list || list.length === 0) {
+            $tbody.append('<tr><td colspan="4">Немає даних для відображення</td></tr>');
+            return;
+        }
+
+        list.forEach((item, index) => {
+            const extraKeys = Object.keys(item).filter(k => k !== 'name' && k !== 'affiliation');
+            const extraText = extraKeys.map(k => `${k}: ${item[k]}`).join(', ') || '—';
+
+            const row = `
+                <tr>
+                    <td>${index + 1}</td>
+                    <td><strong>${item.name ?? '—'}</strong></td>
+                    <td>${item.affiliation ?? '—'}</td>
+                    <td>${extraText}</td>
+                </tr>
+            `;
+            $tbody.append(row);
+        });
+    }
+
+    // Оновлення індикаторів стрілок у заголовках таблиці
+    function updateSortIndicators() {
+        $('th.sortable').removeClass('active');
+        $('.sort-icon').text('↕');
+
+        if (currentSort.field) {
+            const $activeTh = $(`th.sortable[data-field="${currentSort.field}"]`);
+            const $icon = $(`#icon-${currentSort.field}`);
+
+            $activeTh.addClass('active');
+            // Стрілка вниз ↓ для A-Z, стрілка вгору ↑ для Z-A
+            $icon.text(currentSort.asc ? '↓ (A–Z)' : '↑ (Z–A)');
+        }
+    }
+
+    // Функція сортування за обраним полем
+    function sortByField(field) {
+        if (currentSort.field === field) {
+            currentSort.asc = !currentSort.asc;
+        } else {
+            currentSort.field = field;
+            currentSort.asc = true;
+        }
+
+        itemsData.sort((a, b) => {
+            const valA = (a[field] || '').toString().toLowerCase();
+            const valB = (b[field] || '').toString().toLowerCase();
+            return currentSort.asc
+                ? valA.localeCompare(valB, 'uk')
+                : valB.localeCompare(valA, 'uk');
+        });
+
+        updateSortIndicators();
+        renderTable(itemsData);
+    }
+
+    // Завантаження даних через jQuery $.ajax
+    function fetchData() {
+        $('#status').text('Завантаження даних...');
+
+        $.ajax({
+            url: 'api_proxy.php',
+            method: 'GET',
+            dataType: 'json',
+            success: function (response) {
+                itemsData = Array.isArray(response) ? response : (response.data || Object.values(response));
+                currentSort = { field: null, asc: true };
+                updateSortIndicators();
+                renderTable(itemsData);
+                $('#status').text(`Завантажено записів: ${itemsData.length} (${new Date().toLocaleTimeString()})`);
+            },
+            error: function () {
+                $('#status').text('Помилка завантаження даних із сервера.');
+            }
+        });
+    }
+
+    $(document).ready(function () {
+        fetchData();
+
+        // Кнопка оновлення даних
+        $('#btnRefresh').on('click', fetchData);
+
+        // Клік по заголовках колонок name та affiliation
+        $('th.sortable').on('click', function () {
+            const field = $(this).data('field');
+            sortByField(field);
+        });
+    });
+</script>
+
+</body>
+</html>
